@@ -47,6 +47,10 @@ function isResponsesModel(model) {
   return getModelTargetFormat("opencode-go", model) === FORMATS.OPENAI_RESPONSES;
 }
 
+function isGeminiModel(model) {
+  return getModelTargetFormat("opencode-go", model) === FORMATS.GEMINI;
+}
+
 // Flatten Chat Completions tool declarations into the Responses flat shape and
 // drop hosted/nameless tools the /responses endpoint rejects.
 function normalizeResponsesTools(body) {
@@ -116,6 +120,10 @@ export class OpenCodeGoExecutor extends DefaultExecutor {
   }
 
   buildUrl(model, stream, urlIndex = 0, credentials = null) {
+    if (isGeminiModel(model)) {
+      const cleanModel = typeof model === "string" ? model.replace(/\([^()]+\)\s*$/, "").trim() : model;
+      return `${GEMINI_BASE_URL}/${cleanModel}:${stream ? "streamGenerateContent?alt=sse" : "generateContent"}`;
+    }
     // Muse Spark lives on /responses even when a stale runtimeTransport leaks in.
     if (isResponsesModel(model)) return RESPONSES_BASE_URL;
     return super.buildUrl(model, stream, urlIndex, credentials);
